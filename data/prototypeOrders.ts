@@ -68,21 +68,6 @@ export const dispatchOrders: DispatchOrder[] = [
     distance: '5.8km',
     earnings: '44.50',
     duration: '24小时'
-  },
-  {
-    id: 'dispatch-003',
-    serviceName: '代取报告',
-    hospital: '九江市中医医院',
-    department: '检验科',
-    appointmentAt: '2026-09-08 14:00',
-    patient: '男 45岁 李先生',
-    phone: '13988888888',
-    serviceNeed: '代取血常规报告',
-    orderedAt: '2026-09-07 15:10:00',
-    orderNo: '178876500000011003',
-    distance: '7.1km',
-    earnings: '44.50',
-    duration: '12小时'
   }
 ]
 
@@ -134,16 +119,16 @@ export const orderRecords: OrderRecord[] = [
   },
   {
     id: 'order-004',
-    serviceName: '代取报告',
+    serviceName: '半天院内陪诊',
     hospital: '九江市妇幼保健院',
-    department: '检验科',
+    department: '内科',
     appointmentAt: '2025-11-28 14:00:00',
     patient: '王先生',
     phone: '13800000004',
-    visitContent: '代取检查报告',
+    visitContent: '门诊陪同',
     orderedAt: '2025-11-27 16:20:00',
     orderNo: '176423160000011004',
-    serviceNeed: '代取报告并交付',
+    serviceNeed: '陪同就诊及取药',
     earnings: '18.00',
     status: 'completed'
   },

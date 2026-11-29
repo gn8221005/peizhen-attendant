@@ -12,11 +12,9 @@ const emit = defineEmits<{
   dismiss: []
 }>()
 
-const serviceArt = props.order.serviceName.includes('报告')
-  ? '/static/images/dispatch-report.png'
-  : props.order.serviceName.includes('全程')
-    ? '/static/images/dispatch-accompaniment.png'
-    : '/static/images/dispatch-half-day.png'
+const serviceArt = props.order.serviceName.includes('全程')
+  ? '/static/images/dispatch-accompaniment.png'
+  : '/static/images/dispatch-half-day.png'
 </script>
 
 <template>
