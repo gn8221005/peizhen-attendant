@@ -55,7 +55,16 @@
         "setting" : {
             "urlCheck" : false
         },
-        "usingComponents" : true
+        "usingComponents" : true,
+        "requiredPrivateInfos" : [
+            "chooseLocation",
+            "getLocation"
+        ],
+        "permission" : {
+            "scope.userLocation" : {
+                "desc" : "用于选择陪诊师常驻位置及匹配附近医院订单"
+            }
+        }
     },
     "mp-alipay" : {
         "usingComponents" : true

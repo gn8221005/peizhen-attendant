@@ -6,6 +6,7 @@ import ApplicationBasicInfoStep from '@/components/application/ApplicationBasicI
 import ApplicationCredentialsStep from '@/components/application/ApplicationCredentialsStep.vue'
 import ApplicationWorkInfoStep from '@/components/application/ApplicationWorkInfoStep.vue'
 import { usePrototypeSession } from '@/composables/usePrototypeSession'
+import type { ApplicationLocation } from '@/data/applicationOptions'
 
 type ApplicationStep = 0 | 1 | 2
 
@@ -14,16 +15,25 @@ const form = reactive({
   name: '',
   gender: 'male',
   phone: '',
-  currentLocation: '',
-  region: '',
+  location: {
+    address: '',
+    regionText: '',
+    provinceName: '',
+    cityName: '',
+    districtName: '',
+    cityId: null,
+    districtId: null,
+    longitude: null,
+    latitude: null
+  } as ApplicationLocation,
   idCard: '',
   portraitPhoto: '',
   identityFront: '',
   identityBack: '',
   attendantCertificate: '',
   otherCertificate: '',
-  familiarHospital: '',
-  familiarDepartment: '',
+  familiarHospitalIds: [] as number[],
+  familiarDepartmentMap: {} as Record<number, number[]>,
   experience: ''
 })
 
@@ -109,8 +119,7 @@ function submitApplication() {
         v-model:name="form.name"
         v-model:gender="form.gender"
         v-model:phone="form.phone"
-        v-model:current-location="form.currentLocation"
-        v-model:region="form.region"
+        v-model:location="form.location"
         v-model:portrait-photo="form.portraitPhoto"
       />
       <ApplicationCredentialsStep
@@ -123,8 +132,9 @@ function submitApplication() {
       />
       <ApplicationWorkInfoStep
         v-else
-        v-model:hospital="form.familiarHospital"
-        v-model:department="form.familiarDepartment"
+        :location="form.location"
+        v-model:hospital-ids="form.familiarHospitalIds"
+        v-model:department-map="form.familiarDepartmentMap"
         v-model:experience="form.experience"
       />
     </scroll-view>

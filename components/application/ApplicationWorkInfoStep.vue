@@ -1,24 +1,94 @@
 <script setup lang="ts">
-const hospital = defineModel<string>('hospital', { default: '' })
-const department = defineModel<string>('department', { default: '' })
+import { computed, shallowRef } from 'vue'
+import HospitalMultiPickerPopup from './HospitalMultiPickerPopup.vue'
+import DepartmentMultiPickerPopup from './DepartmentMultiPickerPopup.vue'
+import {
+  HOSPITAL_OPTIONS,
+  listHospitalsByCity,
+  type ApplicationLocation,
+  type HospitalOption
+} from '@/data/applicationOptions'
+
+const props = defineProps<{
+  location: ApplicationLocation
+}>()
+
+const hospitalIds = defineModel<number[]>('hospitalIds', { default: () => [] })
+const departmentMap = defineModel<Record<number, number[]>>('departmentMap', { default: () => ({}) })
 const experience = defineModel<string>('experience', { default: '' })
 
-const hospitals = ['省人民医院', '市一医院', '妇幼保健院']
-const departments = ['心内科', '妇产科', '儿科', '骨科', '普通内科']
+const hospitalPickerVisible = shallowRef(false)
+const departmentPickerVisible = shallowRef(false)
 
-function chooseValue(values: string[], update: (value: string) => void) {
-  uni.showActionSheet({
-    itemList: values,
-    success: ({ tapIndex }) => update(values[tapIndex])
-  })
+const cityHospitals = computed<HospitalOption[]>(() =>
+  listHospitalsByCity(props.location.cityId, props.location.cityName)
+)
+
+const selectedHospitals = computed<HospitalOption[]>(() => {
+  const idSet = new Set(hospitalIds.value)
+  return HOSPITAL_OPTIONS.filter(item => idSet.has(item.id))
+})
+
+const hospitalSummary = computed(() => {
+  if (!selectedHospitals.value.length) return ''
+  if (selectedHospitals.value.length === 1) return selectedHospitals.value[0].name
+  return `已选${selectedHospitals.value.length}家医院`
+})
+
+const selectedDepartmentLabels = computed(() => {
+  const labels: string[] = []
+  for (const hospital of selectedHospitals.value) {
+    const ids = departmentMap.value[hospital.id] || []
+    for (const id of ids) {
+      const dept = hospital.departments.find(item => item.id === id)
+      if (dept) {
+        labels.push(dept.name)
+      }
+    }
+  }
+  return Array.from(new Set(labels))
+})
+
+const totalDepartmentCount = computed(() =>
+  selectedHospitals.value.reduce((sum, hospital) => sum + (departmentMap.value[hospital.id] || []).length, 0)
+)
+
+const departmentSummary = computed(() => {
+  if (!totalDepartmentCount.value) return ''
+  return `已选${totalDepartmentCount.value}个科室`
+})
+
+function openHospitalPicker() {
+  if (!props.location.address) {
+    uni.showToast({ title: '请先在基础信息中选择所在具体位置', icon: 'none' })
+    return
+  }
+  hospitalPickerVisible.value = true
 }
 
-function chooseHospital() {
-  chooseValue(hospitals, (value) => { hospital.value = value })
+function handleHospitalsConfirm(nextIds: number[]) {
+  hospitalIds.value = nextIds
+  const idSet = new Set(nextIds)
+  const cleaned: Record<number, number[]> = {}
+  for (const [hidStr, deptIds] of Object.entries(departmentMap.value)) {
+    const hid = Number(hidStr)
+    if (idSet.has(hid) && deptIds.length > 0) {
+      cleaned[hid] = [...deptIds]
+    }
+  }
+  departmentMap.value = cleaned
 }
 
-function chooseDepartment() {
-  chooseValue(departments, (value) => { department.value = value })
+function openDepartmentPicker() {
+  if (!selectedHospitals.value.length) {
+    uni.showToast({ title: '请先选择熟悉医院', icon: 'none' })
+    return
+  }
+  departmentPickerVisible.value = true
+}
+
+function handleDepartmentsConfirm(nextMap: Record<number, number[]>) {
+  departmentMap.value = nextMap
 }
 </script>
 
@@ -26,19 +96,37 @@ function chooseDepartment() {
   <view class="application-step-card application-work-step">
     <text class="application-step-card__title">从业信息</text>
 
-    <view class="application-field application-work-step__field">
-      <text class="application-field__label"><text class="application-field__required">*</text>熟悉医院</text>
-      <view class="application-picker" role="button" aria-label="选择熟悉医院" @tap="chooseHospital">
-        <text :class="{ 'application-picker__value': hospital }">{{ hospital || '请选择熟悉医院' }}</text>
-        <text class="application-picker__arrow" aria-hidden="true">›</text>
+    <view class="application-work-block">
+      <view class="application-work-step__field" role="button" aria-label="选择熟悉医院" @tap="openHospitalPicker">
+        <text class="application-field__label"><text class="application-field__required">*</text>熟悉医院</text>
+        <view class="application-picker">
+          <text class="application-picker__text" :class="{ 'application-picker__value': hospitalSummary }">
+            {{ hospitalSummary || '请选择熟悉医院' }}
+          </text>
+          <text class="application-picker__arrow" aria-hidden="true">›</text>
+        </view>
+      </view>
+      <view v-if="selectedHospitals.length" class="selected-tags">
+        <text v-for="hospital in selectedHospitals" :key="hospital.id" class="selected-tag">
+          {{ hospital.name }}
+        </text>
       </view>
     </view>
 
-    <view class="application-field application-work-step__field">
-      <text class="application-field__label"><text class="application-field__required">*</text>熟悉科室</text>
-      <view class="application-picker" role="button" aria-label="选择熟悉科室" @tap="chooseDepartment">
-        <text :class="{ 'application-picker__value': department }">{{ department || '请选择熟悉科室' }}</text>
-        <text class="application-picker__arrow" aria-hidden="true">›</text>
+    <view class="application-work-block">
+      <view class="application-work-step__field" role="button" aria-label="选择熟悉科室" @tap="openDepartmentPicker">
+        <text class="application-field__label"><text class="application-field__required">*</text>熟悉科室</text>
+        <view class="application-picker">
+          <text class="application-picker__text" :class="{ 'application-picker__value': departmentSummary }">
+            {{ departmentSummary || '请先选医院再选择熟悉科室' }}
+          </text>
+          <text class="application-picker__arrow" aria-hidden="true">›</text>
+        </view>
+      </view>
+      <view v-if="selectedDepartmentLabels.length" class="selected-tags">
+        <text v-for="label in selectedDepartmentLabels" :key="label" class="selected-tag selected-tag--dept">
+          {{ label }}
+        </text>
       </view>
     </view>
 
@@ -55,6 +143,21 @@ function chooseDepartment() {
         <text class="application-experience__count">{{ experience.length }}/500</text>
       </view>
     </view>
+
+    <HospitalMultiPickerPopup
+      v-model:visible="hospitalPickerVisible"
+      :city-name="location.cityName"
+      :hospitals="cityHospitals"
+      :selected-ids="hospitalIds"
+      @confirm="handleHospitalsConfirm"
+    />
+
+    <DepartmentMultiPickerPopup
+      v-model:visible="departmentPickerVisible"
+      :hospitals="selectedHospitals"
+      :selected-map="departmentMap"
+      @confirm="handleDepartmentsConfirm"
+    />
   </view>
 </template>
 
@@ -79,12 +182,17 @@ function chooseDepartment() {
   line-height: 50rpx;
 }
 
+.application-work-block {
+  border-bottom: 1rpx solid #edf1f5;
+  padding-bottom: 16rpx;
+}
+
 .application-work-step__field {
   display: flex;
-  min-height: 128rpx;
+  min-height: 112rpx;
   align-items: center;
   gap: 18rpx;
-  border-bottom: 1rpx solid #edf1f5;
+  padding-top: 12rpx;
 }
 
 .application-field__label {
@@ -107,15 +215,46 @@ function chooseDepartment() {
   box-sizing: border-box;
   align-items: center;
   justify-content: space-between;
+  gap: 10rpx;
   padding: 0 18rpx;
   border-radius: 16rpx;
   color: #929db0;
   background: #f3f6fa;
-  font-size: 30rpx;
+  font-size: 29rpx;
+}
+
+.application-picker__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .application-picker__value { color: #1b2944; }
 .application-picker__arrow { color: #8290a4; font-size: 42rpx; line-height: 1; }
+
+.selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 6rpx;
+  padding-left: 8rpx;
+}
+
+.selected-tag {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #edf5ff;
+  color: #236ce0;
+  font-size: 24rpx;
+  line-height: 34rpx;
+}
+
+.selected-tag--dept {
+  background: #f1f6fb;
+  color: #36527a;
+}
 
 .application-experience { padding: 30rpx 0 20rpx; }
 .application-experience > .application-field__label { margin-bottom: 16rpx; }

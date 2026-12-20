@@ -1,35 +1,62 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
 import ApplicationImageUpload from './ApplicationImageUpload.vue'
+import LocationMapPickerPopup from './LocationMapPickerPopup.vue'
+import type { ApplicationLocation } from '@/data/applicationOptions'
+import { regeoWithAmapWx } from '@/utils/amapWx'
 
 const name = defineModel<string>('name', { default: '' })
 const gender = defineModel<string>('gender', { default: 'male' })
 const phone = defineModel<string>('phone', { default: '' })
-const currentLocation = defineModel<string>('currentLocation', { default: '' })
-const region = defineModel<string>('region', { default: '' })
 const portraitPhoto = defineModel<string>('portraitPhoto', { default: '' })
+const location = defineModel<ApplicationLocation>('location', {
+  default: () => ({
+    address: '',
+    regionText: '',
+    provinceName: '',
+    cityName: '',
+    districtName: '',
+    cityId: null,
+    districtId: null,
+    longitude: null,
+    latitude: null
+  })
+})
 
-const locations = ['九江市', '南昌市', '赣州市']
-const regions = ['浔阳区', '濂溪区', '柴桑区']
+const mapPickerVisible = shallowRef(false)
 
 function chooseGender(value: string) {
   gender.value = value
 }
 
-function chooseValue(values: string[], update: (value: string) => void) {
-  uni.showActionSheet({
-    itemList: values,
-    success: ({ tapIndex }) => update(values[tapIndex])
+function openLocationPicker() {
+  // #ifdef MP-WEIXIN
+  uni.chooseLocation({
+    latitude: location.value.latitude ?? undefined,
+    longitude: location.value.longitude ?? undefined,
+    success: async res => {
+      location.value = await regeoWithAmapWx(
+        Number(res.longitude),
+        Number(res.latitude),
+        res.address || '',
+        res.name || ''
+      )
+    },
+    fail: () => {
+      // 开发者工具或尚未开通微信位置权限时，回退至内置选点弹窗方便演示
+      mapPickerVisible.value = true
+    }
   })
+  // #endif
+
+  // #ifndef MP-WEIXIN
+  mapPickerVisible.value = true
+  // #endif
 }
 
-function chooseLocation() {
-  chooseValue(locations, (value) => { currentLocation.value = value })
+function handleMapConfirm(picked: ApplicationLocation) {
+  location.value = { ...picked }
 }
-
-function chooseRegion() {
-  chooseValue(regions, (value) => { region.value = value })
-}
-
 </script>
 
 <template>
@@ -78,21 +105,40 @@ function chooseRegion() {
       <input v-model="phone" class="application-input" type="number" maxlength="11" placeholder="请输入手机号" aria-label="手机号" />
     </view>
 
-    <view class="application-field">
-      <text class="application-field__label"><text class="application-field__required">*</text>常驻位置</text>
-      <view class="application-picker" role="button" aria-label="常驻位置" @tap="chooseLocation">
-        <text :class="{ 'application-picker__value': currentLocation }">{{ currentLocation || '请选择常驻位置' }}</text>
-        <text class="application-picker__arrow" aria-hidden="true">›</text>
+    <view class="application-location-block">
+      <view class="application-location-row" role="button" aria-label="所在具体位置" @tap="openLocationPicker">
+        <text class="application-location-row__label"><text class="application-field__required">*</text>所在具体位置</text>
+        <view class="application-location-row__content">
+          <text
+            class="application-location-row__text"
+            :class="{ 'application-location-row__text--filled': location.address }"
+          >
+            {{ location.address || '点击地图选择具体位置' }}
+          </text>
+          <text class="application-picker__arrow" aria-hidden="true">›</text>
+        </view>
+      </view>
+      <view class="application-location-tip">
+        <text class="application-location-tip__pin" aria-hidden="true">📍</text>
+        <text class="application-location-tip__text">位置越具体，越便于客户查看附近的陪诊师</text>
       </view>
     </view>
 
-    <view class="application-field application-field--last">
-      <text class="application-field__label"><text class="application-field__required">*</text>所在区域</text>
-      <view class="application-picker" role="button" aria-label="所在区域" @tap="chooseRegion">
-        <text :class="{ 'application-picker__value': region }">{{ region || '请选择所在区域' }}</text>
-        <text class="application-picker__arrow" aria-hidden="true">›</text>
-      </view>
+    <view class="application-field application-field--last application-region-row">
+      <text class="application-region-row__label">所在地区</text>
+      <text
+        class="application-region-row__value"
+        :class="{ 'application-region-row__value--filled': location.regionText }"
+      >
+        {{ location.regionText || '选择具体位置后自动带出' }}
+      </text>
     </view>
+
+    <LocationMapPickerPopup
+      v-model:visible="mapPickerVisible"
+      :model-value="location"
+      @confirm="handleMapConfirm"
+    />
   </view>
 </template>
 
@@ -153,7 +199,6 @@ function chooseRegion() {
 }
 
 .application-input,
-.application-picker,
 .application-gender {
   flex: 1;
   min-width: 0;
@@ -169,20 +214,10 @@ function chooseRegion() {
   font-size: 31rpx;
 }
 
-.application-picker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 18rpx;
-  color: #929db0;
-  font-size: 30rpx;
-}
-
-.application-picker__value { color: #1b2944; }
-
 .application-picker__arrow {
+  flex: 0 0 auto;
   color: #8290a4;
-  font-size: 42rpx;
+  font-size: 40rpx;
   line-height: 1;
 }
 
@@ -207,10 +242,98 @@ function chooseRegion() {
   font-weight: 600;
 }
 
+.application-location-block {
+  padding: 26rpx 0 22rpx;
+  border-bottom: 1rpx solid #edf1f5;
+}
+
+.application-location-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.application-location-row__label {
+  display: flex;
+  flex: 0 0 206rpx;
+  align-items: center;
+  color: #19243a;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 46rpx;
+}
+
+.application-location-row__content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10rpx;
+}
+
+.application-location-row__text {
+  flex: 1;
+  min-width: 0;
+  color: #929db0;
+  font-size: 29rpx;
+  line-height: 44rpx;
+  text-align: right;
+  word-break: break-all;
+}
+
+.application-location-row__text--filled {
+  color: #1b2944;
+}
+
+.application-location-tip {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 16rpx;
+}
+
+.application-location-tip__pin {
+  font-size: 24rpx;
+  line-height: 1;
+}
+
+.application-location-tip__text {
+  color: #8c96a8;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.application-region-row {
+  justify-content: space-between;
+  min-height: 112rpx;
+}
+
+.application-region-row__label {
+  flex: 0 0 180rpx;
+  color: #19243a;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.application-region-row__value {
+  flex: 1;
+  min-width: 0;
+  color: #929db0;
+  font-size: 29rpx;
+  text-align: right;
+}
+
+.application-region-row__value--filled {
+  color: #1b2944;
+}
+
 @media screen and (max-width: 360px) {
   .application-step-card { margin-right: 14rpx; margin-left: 14rpx; padding-right: 16rpx; padding-left: 16rpx; }
   .application-field { gap: 10rpx; }
   .application-field__label { flex-basis: 130rpx; font-size: 27rpx; }
-  .application-input, .application-picker { padding-right: 12rpx; padding-left: 12rpx; font-size: 28rpx; }
+  .application-location-row__label { flex-basis: 186rpx; font-size: 27rpx; }
+  .application-input { padding-right: 12rpx; padding-left: 12rpx; font-size: 28rpx; }
 }
 </style>
