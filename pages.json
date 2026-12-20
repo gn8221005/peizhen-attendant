@@ -12,6 +12,7 @@
 		{ "path": "pages/assistant/index", "style": { "navigationBarTitleText": "陪诊小助手" } },
 		{ "path": "pages/messages/index", "style": { "navigationBarTitleText": "消息" } },
 		{ "path": "pages/profile/index", "style": { "navigationBarTitleText": "我的" } },
+		{ "path": "pages/profile-edit/index", "style": { "navigationBarTitleText": "编辑资料" } },
 		{ "path": "pages/login/index", "style": { "navigationBarTitleText": "登录" } },
 		{ "path": "pages/application/index", "style": { "navigationBarTitleText": "陪诊师申请入驻" } },
 		{ "path": "pages/feedback/index", "style": { "navigationBarTitleText": "建议与反馈" } },

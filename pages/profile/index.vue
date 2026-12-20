@@ -8,7 +8,7 @@ import { usePrototypeSession } from '@/composables/usePrototypeSession'
 type PreviewMode = 'logged-in' | 'logged-out' | ''
 type ProfileEntry = 'account' | 'feedback' | 'application' | 'agreement' | 'disputes' | 'violations'
 
-const { loggedIn, refreshSession } = usePrototypeSession()
+const { loggedIn, profile, refreshSession } = usePrototypeSession()
 const previewMode = shallowRef<PreviewMode>('')
 
 const showLoggedIn = computed(() => {
@@ -62,7 +62,7 @@ function openEntry(entry: ProfileEntry) {
 }
 
 function editProfile() {
-  uni.showToast({ title: '个人资料原型暂未提供', icon: 'none' })
+  uni.navigateTo({ url: '/pages/profile-edit/index' })
 }
 </script>
 
@@ -74,14 +74,15 @@ function editProfile() {
       <view class="profile-header">
         <image
           class="profile-avatar"
-          :src="showLoggedIn ? '/static/images/profile-avatar.png' : '/static/images/profile-avatar-default.png'"
+          :src="showLoggedIn ? profile.avatar : '/static/images/profile-avatar-default.png'"
           mode="aspectFit"
           aria-hidden="true"
         />
 
         <view v-if="showLoggedIn" class="profile-user">
-          <text class="profile-user__greeting">下午好，用户3288</text>
-          <text class="profile-user__phone">15979306481</text>
+          <text class="profile-user__greeting">下午好，{{ profile.nickname }}</text>
+          <text class="profile-user__phone">{{ profile.phone }}</text>
+          <text class="profile-user__meta">{{ profile.gender }} · {{ profile.age }}岁</text>
         </view>
         <view v-else class="profile-user profile-user--logged-out">
           <view class="profile-login-button" role="button" aria-label="登录或注册" @tap="openLogin">
@@ -184,6 +185,13 @@ function editProfile() {
   margin-top: 10rpx;
   font-size: 28rpx;
   line-height: 42rpx;
+}
+
+.profile-user__meta {
+  margin-top: 4rpx;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 24rpx;
+  line-height: 36rpx;
 }
 
 .profile-user--logged-out {
